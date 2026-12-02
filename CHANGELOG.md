@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+* Validate that a version or license belongs to the selected software product on model and API level
+
 ## [1.10.0](https://github.com/ICTU/netbox_slm/releases/tag/1.10.0) - 2026-11-27
 
 ### Added

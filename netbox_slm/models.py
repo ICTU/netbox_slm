@@ -108,6 +108,31 @@ class SoftwareProductInstallation(NetBoxModel):
     def get_absolute_url(self):
         return reverse("plugins:netbox_slm:softwareproductinstallation", kwargs={"pk": self.pk})
 
+    def clean(self):
+        super().clean()
+
+        if (
+            self.software_product_id
+            and self.version_id
+            and self.version.software_product_id != self.software_product_id
+        ):
+            raise ValidationError(
+                {"version": f"Version '{self.version}' does not belong to software product '{self.software_product}'."}
+            )
+
+        if self.license_id:
+            if self.software_product_id and self.license.software_product_id != self.software_product_id:
+                raise ValidationError(
+                    {
+                        "license": f"License '{self.license}' does not belong to software product "
+                        f"'{self.software_product}'."
+                    }
+                )
+            if self.version_id and self.license.version_id and self.license.version_id != self.version_id:
+                raise ValidationError(
+                    {"license": f"License '{self.license}' does not apply to version '{self.version}'."}
+                )
+
 
 class SoftwareReleaseTypes(models.TextChoices):
     ALPHA = "A", "Alpha"
@@ -193,3 +218,15 @@ class SoftwareLicense(NetBoxModel):
 
     def get_installation_count(self):
         return installation_count_from_pk("license", self.pk)
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.software_product_id
+            and self.version_id
+            and self.version.software_product_id != self.software_product_id
+        ):
+            raise ValidationError(
+                {"version": f"Version '{self.version}' does not belong to software product '{self.software_product}'."}
+            )
