@@ -100,9 +100,10 @@ class SoftwareProductInstallationViewSetTestCase(
             "version": other_version.pk,
         }
         self.add_permissions("netbox_slm.add_softwareproductinstallation")
+        # POSTing to the list endpoint is routed to the `create` action by DRF's router.
         response = self.client.post(self._get_list_url(), data, format="json", **self.header)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("version", response.data)
+        self.assertIn("does not belong to software product", response.data["version"][0])
 
     def test_create_with_license_of_other_product_fails(self):
         other_product = SoftwareProduct.objects.create(name="other product")
@@ -118,7 +119,7 @@ class SoftwareProductInstallationViewSetTestCase(
         self.add_permissions("netbox_slm.add_softwareproductinstallation")
         response = self.client.post(self._get_list_url(), data, format="json", **self.header)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("license", response.data)
+        self.assertIn("does not belong to software product", response.data["license"][0])
 
 
 class SoftwareLicenseViewSetTestCase(
@@ -157,4 +158,4 @@ class SoftwareLicenseViewSetTestCase(
         self.add_permissions("netbox_slm.add_softwarelicense")
         response = self.client.post(self._get_list_url(), data, format="json", **self.header)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("version", response.data)
+        self.assertIn("does not belong to software product", response.data["version"][0])

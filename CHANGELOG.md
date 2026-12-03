@@ -4,7 +4,7 @@
 
 ### Fixed
 
-* Validate that a version or license belongs to the selected software product on model and API level
+* Validation check when adding version or license to related objects (#98)
 
 ## [1.10.0](https://github.com/ICTU/netbox_slm/releases/tag/1.10.0) - 2026-11-27
 

@@ -111,6 +111,9 @@ class SoftwareProductInstallation(NetBoxModel):
     def clean(self):
         super().clean()
 
+        # full_clean() still runs clean() after field-level validation fails, so the
+        # related objects may not be set here; skip those cases and let the
+        # required-field validation report them instead.
         if (
             self.software_product_id
             and self.version_id
