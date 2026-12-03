@@ -1,5 +1,7 @@
 from unittest import skip
 
+from rest_framework import status
+
 from netbox_slm.models import (
     SoftwareProduct,
     SoftwareProductVersion,
@@ -89,6 +91,36 @@ class SoftwareProductInstallationViewSetTestCase(
     @skip("Not yet working")
     def test_update_object_with_etag(self): ...
 
+    def test_create_with_version_of_other_product_fails(self):
+        other_product = SoftwareProduct.objects.create(name="other product")
+        other_version = SoftwareProductVersion.objects.create(name="other version", software_product=other_product)
+        data = {
+            "device": self.device.pk,
+            "software_product": self.software_product.pk,
+            "version": other_version.pk,
+        }
+        self.add_permissions("netbox_slm.add_softwareproductinstallation")
+        # POSTing to the list endpoint is routed to the `create` action by DRF's router.
+        response = self.client.post(self._get_list_url(), data, format="json", **self.header)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("does not belong to software product", response.data["version"][0])
+
+    def test_create_with_license_of_other_product_fails(self):
+        other_product = SoftwareProduct.objects.create(name="other product")
+        other_license = SoftwareLicense.objects.create(
+            name="other license", type="other type", software_product=other_product
+        )
+        data = {
+            "device": self.device.pk,
+            "software_product": self.software_product.pk,
+            "version": self.software_product_version.pk,
+            "license": other_license.pk,
+        }
+        self.add_permissions("netbox_slm.add_softwareproductinstallation")
+        response = self.client.post(self._get_list_url(), data, format="json", **self.header)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("does not belong to software product", response.data["license"][0])
+
 
 class SoftwareLicenseViewSetTestCase(
     APIViewTestCases.GetObjectViewTestCase,
@@ -113,3 +145,17 @@ class SoftwareLicenseViewSetTestCase(
             }
         ]
         cls.bulk_update_data["type"] = "Test2"
+
+    def test_create_with_version_of_other_product_fails(self):
+        other_product = SoftwareProduct.objects.create(name="other product")
+        other_version = SoftwareProductVersion.objects.create(name="other version", software_product=other_product)
+        data = {
+            "name": "bad license",
+            "type": "bad type",
+            "software_product": self.software_product.pk,
+            "version": other_version.pk,
+        }
+        self.add_permissions("netbox_slm.add_softwarelicense")
+        response = self.client.post(self._get_list_url(), data, format="json", **self.header)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("does not belong to software product", response.data["version"][0])
