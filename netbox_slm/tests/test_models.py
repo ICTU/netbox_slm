@@ -1,3 +1,7 @@
+from django.core.exceptions import ValidationError
+
+from netbox_slm.models import SoftwareLicense, SoftwareProduct, SoftwareProductInstallation, SoftwareProductVersion
+
 from .base import SlmBaseTestCase
 
 
@@ -59,3 +63,67 @@ class ModelTestCase(SlmBaseTestCase):
         self.software_license.stored_location = "GitHub"
         self.software_license.save()
         self.assertEqual("GitHub", self.software_license.stored_location_txt)
+
+    def test_installation_version_must_belong_to_product(self):
+        other_product = SoftwareProduct.objects.create(name="other product")
+        other_version = SoftwareProductVersion.objects.create(name="other version", software_product=other_product)
+        installation = SoftwareProductInstallation(
+            virtualmachine=self.vm,
+            software_product=self.software_product,
+            version=other_version,
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            installation.full_clean()
+        self.assertIn("version", ctx.exception.message_dict)
+
+    def test_installation_license_must_belong_to_product(self):
+        other_product = SoftwareProduct.objects.create(name="other product")
+        other_license = SoftwareLicense.objects.create(
+            name="other license", type="other type", software_product=other_product
+        )
+        installation = SoftwareProductInstallation(
+            virtualmachine=self.vm,
+            software_product=self.software_product,
+            version=self.software_product_version,
+            license=other_license,
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            installation.full_clean()
+        self.assertIn("license", ctx.exception.message_dict)
+
+    def test_installation_license_must_match_version(self):
+        other_version = SoftwareProductVersion.objects.create(
+            name="other version", software_product=self.software_product
+        )
+        version_license = SoftwareLicense.objects.create(
+            name="version license",
+            type="version type",
+            software_product=self.software_product,
+            version=other_version,
+        )
+        installation = SoftwareProductInstallation(
+            virtualmachine=self.vm,
+            software_product=self.software_product,
+            version=self.software_product_version,
+            license=version_license,
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            installation.full_clean()
+        self.assertIn("license", ctx.exception.message_dict)
+
+    def test_license_version_must_belong_to_product(self):
+        other_product = SoftwareProduct.objects.create(name="other product")
+        other_version = SoftwareProductVersion.objects.create(name="other version", software_product=other_product)
+        license = SoftwareLicense(
+            name="bad license",
+            type="bad type",
+            software_product=self.software_product,
+            version=other_version,
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            license.full_clean()
+        self.assertIn("version", ctx.exception.message_dict)
+
+    def test_consistent_installation_and_license_pass_clean(self):
+        self.software_product_installation.full_clean()
+        self.software_license.full_clean()
